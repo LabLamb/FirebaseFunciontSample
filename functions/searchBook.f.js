@@ -1,7 +1,7 @@
-const admin = require("firebase-admin");
-const db = admin.firestore()
+const functions = require('firebase-functions');
+const db = require("./dbInit");
 
-module.export = (req, res) => {
+module.exports = functions.https.onRequest((req, res) => {
     var result = []
     return db.collection("BookIndex")
         .where("BookName", ">=", `${req.query.bookName}`)
@@ -19,4 +19,4 @@ module.export = (req, res) => {
         }).catch((err) => {
             res.status(500).send(err)
         })
-};
+})

@@ -1,7 +1,8 @@
-const admin = require("firebase-admin");
-const db = admin.firestore()
+// Import and Init Firebase App
+const functions = require('firebase-functions');
+const db = require("./dbInit");
 
-module.export = (req, res) => {
+module.exports = functions.https.onRequest((req, res) => {
     return db.collection("BookIndex")
         .orderBy("LastUpdated", "desc")
         .limit(20)
@@ -30,4 +31,4 @@ module.export = (req, res) => {
         .catch(err => {
             res.status(500).send(err)
         })
-}
+})

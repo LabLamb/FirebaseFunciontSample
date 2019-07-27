@@ -1,7 +1,7 @@
-const admin = require("firebase-admin");
-const db = admin.firestore()
+const functions = require('firebase-functions');
+const db = require("./dbInit");
 
-module.exports = (context) => {
+module.exports = functions.pubsub.schedule('every 1 hours').onRun((context) => {
     const Parser = require('rss-parser');
     const parser = new Parser();
 
@@ -44,4 +44,4 @@ module.exports = (context) => {
     }).catch((err) => {
         console.log(err)
     })
-}
+})
