@@ -12,8 +12,8 @@ module.exports = function parseCk101Post(body) {
 
                 let pstatus = contentBase(".pstatus").text()
                 resultJson.push({
-                    postNum: parseInt($("div.toptoolbar ul li a", ele).text().replace("\n", "").replace(/\D/g, "")),
-                    content: $("td.t_f", ele).text().replace(pstatus, "")
+                    Page: parseInt($("div.toptoolbar ul li a", ele).text().replace("\n", "").replace(/\D/g, "")),
+                    Content: $("td.t_f", ele).text().replace(pstatus, "")
                 })
             } else {
                 resultJson.push({

@@ -1,47 +1,64 @@
 const functions = require('firebase-functions');
 const db = require("./dbInit");
 
+const rssList = {
+    ck101: [
+        "https://ck101.com/forum.php?mod=rss&fid=237",
+        "https://ck101.com/forum.php?mod=rss&fid=3451",
+        "https://ck101.com/forum.php?mod=rss&fid=1308"
+    ]
+}
+
 module.exports = functions.pubsub.schedule('every 1 hours').onRun((context) => {
     const Parser = require('rss-parser');
     const parser = new Parser();
 
-    return parser.parseURL('https://ck101.com/forum.php?mod=rss&fid=237&auth=0').then((x) => {
-        let batch = db.batch();
+    var allPromise = [];
+    var failedBookIndex = [];
 
-        x.items.forEach(item => {
-            const regex = /[﹝「（〈《〔［【\<\[\(].*[﹞」）〉》〕］】\>\]\)] *(.+) *作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】\<\>\[\]\(\) ]+)/gm;
-            var bookTitle = regex.exec(item.title)
-            if (bookTitle && bookTitle[1].trim() !== "") {
-                let ref = db.collection("BookIndex").doc()
-                batch.set(ref, {
-                    BookName: bookTitle[1].trim().split("/「」（）〈〉《》〔〕［］【】\<\>\[\]\(\)/gm").join(""),
-                    Link: item.link,
-                    TargetSite: "ck101",
-                    LastUpdated: new Date(item.pubDate),
-                    Author: bookTitle[2].trim() ? bookTitle[2].trim() : ""
-                });
-            } else {
-                const regexWithNoBracInfront = /(.*)作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】\<\>\[\]\(\) ]+)/gm;
-                bookTitle = regexWithNoBracInfront.exec(item.title)
-                if (bookTitle && bookTitle[1].trim() !== "") {
-                    let ref = db.collection("BookIndex").doc(bookTitle[1].trim().split("/「」（）〈〉《》〔〕［］【】\<\>\[\]\(\)/gm").join(""))
-                    batch.set(ref, {
-                        Link: item.link,
-                        TargetSite: "ck101",
-                        LastUpdated: new Date(item.pubDate),
-                        Author: bookTitle[2].trim() ? bookTitle[2].trim() : ""
-                    });
-                }
-            }
-        });
+    const titleParser = require("./Parsers/postTitleParsing")
 
-        batch.commit().then((fufilled, rejected) => {
-            return;
-        }).catch((err) => {
-            console.log(err)
-        })
-        return;
-    }).catch((err) => {
-        console.log(err)
+    rssList.ck101.forEach(link => {
+        allPromise.push(
+            parser.parseURL(link).then(x => {
+                var result = []
+
+                x.items.forEach(item => {
+                    const parsed = titleParser("ck101", item);
+                    if (parsed) {
+                        if (parsed.isSuccess) {
+                            result.push(parsed.result)
+                        } else {
+                            failedBookIndex.push(parsed.result)
+                        }
+                    } else {
+                        throw new Error("Did not set a Target Parser.");
+                    }
+                })
+                return result;
+            })
+        )
+    })
+
+    var allBatchPromise = []
+
+    var step1 = Promise.all(allPromise).then(values => {
+        if (values) {
+            values.forEach(arr => {
+                var batch = db.batch();
+                arr.forEach(bookItem => {
+                    var ref = db.collection("BookIndex").doc(bookItem.BookName)
+                    batch.set(ref, bookItem)
+                })
+                allBatchPromise.push(batch.commit())
+            })
+
+        }
+        return "Done";
+    })
+
+    return Promise.all([step1, allBatchPromise]).then(() => {
+        console.log("Done.")
+        return null;
     })
 })

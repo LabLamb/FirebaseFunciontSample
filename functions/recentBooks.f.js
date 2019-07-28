@@ -19,13 +19,15 @@ module.exports = functions.https.onRequest((req, res) => {
                     })
                 })
                 return result
+            } else {
+                throw new Error("Snapshot is empty.");
             }
         })
         .then(result => {
             if (result) {
-                res.status(200).send(result);
+                return res.status(200).send(result);
             } else {
-                res.sendStatus(404);
+                throw new Error("There arent any books.");
             }
         })
         .catch(err => {

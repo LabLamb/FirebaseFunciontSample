@@ -17,14 +17,14 @@ module.exports = functions.https.onRequest((req, res) => {
                 })
                 return result;
             } else {
-                return;
+                return null;
             }
         })
         .then(result => {
             if (result) {
-                res.status(200).send(result);
+                return res.status(200).send(result);
             } else {
-                res.sendStatus(404);
+                throw new Error("No such book.");
             }
         })
         .catch(err => {

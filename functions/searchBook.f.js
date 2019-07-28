@@ -15,7 +15,7 @@ module.exports = functions.https.onRequest((req, res) => {
                     "Cover": doc.data().Cover
                 })
             })
-            res.status(200).send(result);
+            return res.status(200).send(result);
         }).catch((err) => {
             res.status(500).send(err)
         })

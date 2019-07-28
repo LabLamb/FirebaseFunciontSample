@@ -3,6 +3,7 @@ const db = require("./dbInit");
 
 module.exports = functions.https.onRequest((req, res) => {
     var pagesExists = false;
+    var bookObject;
     return db.collection("BookIndex")
         .where("BookName", "==", `${req.body.BookName}`)
         .limit(1)
@@ -14,6 +15,7 @@ module.exports = functions.https.onRequest((req, res) => {
                     result = doc.data();
                 })
             }
+            bookObject = result;
             return result;
         })
         .then(book => {
@@ -26,10 +28,7 @@ module.exports = functions.https.onRequest((req, res) => {
                         var resultJson = [];
                         if (!snapshot.empty) {
                             snapshot.forEach((doc) => {
-                                resultJson.push({
-                                    Page: doc.data().Page,
-                                    Content: doc.data().Content
-                                })
+                                resultJson.push(doc.data())
                             })
                             pagesExists = true;
                             return resultJson;
@@ -45,7 +44,7 @@ module.exports = functions.https.onRequest((req, res) => {
             if (pagesExists) {
                 return book; // Skips this process
             } else {
-                const forumPage = (Math.ceil(req.body.currentPage / 10));
+                const forumPage = (Math.ceil(req.body.CurrentPage / 10));
                 const rp = require('request-promise');
                 switch (book.TargetSite) {
                     case "ck101":
@@ -54,35 +53,36 @@ module.exports = functions.https.onRequest((req, res) => {
                                 const parseCk101Post = require("./Parsers/ck101")
                                 return parseCk101Post(body);
                             } else {
-                                return;
+                                return null;
                             }
                         }, err => {
                             console.error(err)
                             throw err;
                         })
                     default:
-                        return;
+                        return null;
                 }
             }
         })
-        // .then(resultJson => {
-        //     if (!pagesExists) {
-        //         var batch = db.batch();
-        //         resultJson.forEach(j => {
-        //             batch.set
-        //         })
-        //         batch.commit().then(() => {
-        //             return resultJson;
-        //         })
-        //     } else {
-        //         return resultJson;
-        //     }
-        // })
+        .then(resultJson => {
+            if (!pagesExists) {
+                var batch = db.batch();
+                resultJson.forEach(j => {
+                    const ref = db.collection(bookObject.BookName).doc(String(j.Page))
+                    batch.set(ref, j)
+                })
+                return batch.commit().then(() => {
+                    return resultJson;
+                })
+            } else {
+                return resultJson;
+            }
+        })
         .then(result => {
             if (result) {
-                res.status(200).send(result)
+                return res.status(200).send(result)
             } else {
-                res.sendStatus(404)
+                throw new Error(`${req.body.BookName} is not found.`);
             }
         })
         .catch(err => {
