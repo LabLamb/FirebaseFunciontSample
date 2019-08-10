@@ -4,8 +4,8 @@ const db = require("./dbInit");
 module.exports = functions.https.onRequest((req, res) => {
     var result = []
     return db.collection("BookIndex")
-        .where("BookName", ">=", `${req.query.bookName}`)
-        .where("BookName", "<=", `${req.query.bookName}\u{f8ff}`)
+        .where("BookName", ">=", `${req.query.BookName}`)
+        .where("BookName", "<=", `${req.query.BookName}\u{f8ff}`)
         .get()
         .then(snapshot => {
             snapshot.forEach(doc => {

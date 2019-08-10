@@ -12,10 +12,10 @@ module.exports = functions.https.onRequest((req, res) => {
             if (!snapshot.empty) {
                 snapshot.forEach(doc => {
                     result.push({
-                        "BookName": doc.data().BookName,
-                        "Author": doc.data().Author,
-                        "LastUpdated": doc.data().LastUpdated.toDate(),
-                        "Cover": doc.data().Cover
+                        BookName: doc.data().BookName,
+                        Author: doc.data().Author,
+                        LastUpdate: doc.data().LastUpdate.toDate(),
+                        Cover: doc.data().Cover
                     })
                 })
                 return result

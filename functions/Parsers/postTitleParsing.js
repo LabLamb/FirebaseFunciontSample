@@ -7,86 +7,61 @@ module.exports = (TargetSite, item) => {
     }
 }
 
-function parseAsCk101(item) {
+const regexTitleParsing = (titleText) => {
+    var result;
+    const allPatterns = [
+        /^[[【].*?[\]】](.+) *作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm,
+        /[《](.+?)[》].*作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm,
+        /(.*)作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm
+    ]
+
     const cleanUpBookTitle = (str) => {
-        return str.split(/[[(（「].*[」\])）]/gm).join("").split(/[_.]/gm).join(" ").trim()
+        return str.split(/[【[(（「].*[」\])）】]/gm).join("").split(/[_.-]/gm).join(" ").trim()
     }
 
     const cleanUpAuthor = (str) => {
         return str.split(/[:：︰]/gm).join("").trim()
     }
 
-    try {
-        // const regex = /[﹝「（〈《〔［【\<\[\(].*[﹞」）〉》〕］】\>\]\)] *(.+) *作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】\<\>\[\]\(\) ]+)/gm;
-        const regex = /^[[【].*?[\]】](.+) *作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm;
-        const bookInfo = regex.exec(item.title)
-
-        if (bookInfo[1].trim() === "") {
-            throw new Error("Cant match pattern 1.")
-        } else {
-            return {
-                result: {
-                    BookName: cleanUpBookTitle(bookInfo[1]),
-                    Author: cleanUpAuthor(bookInfo[2]),
-                    Link: item.link,
-                    LastUpdate: new Date(item.pubDate),
-                    TargetSite: "ck101",
-                },
-                isSuccess: true
-            };
-        }
-    } catch (err) {
-        try {
-            const regex = /[《](.+?)[》].*作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm;
-            const bookInfo = regex.exec(item.title)
-
-            if (bookInfo[1].trim() === "") {
-                throw new Error("Cant match pattern 2.")
-            } else {
-                return {
-                    result: {
-                        BookName: cleanUpBookTitle(bookInfo[1]),
-                        Author: cleanUpAuthor(bookInfo[2]),
-                        Link: item.link,
-                        LastUpdate: new Date(item.pubDate),
-                        TargetSite: "ck101",
-                    },
-                    isSuccess: true
-                };
-            }
-        } catch (err) {
-            try {
-                const regex = /(.*)作.*者[:： ]*([^「」（）〈〉《》〔〕［］【】<>[\]()]+)/gm;
-                const bookInfo = regex.exec(item.title)
-
-                if (bookInfo[1].trim() === "") {
-                    throw new Error("Cant match pattern 3.")
-                } else {
-                    return {
-                        result: {
-                            BookName: cleanUpBookTitle(bookInfo[1]),
-                            Author: cleanUpAuthor(bookInfo[2]),
-                            Link: item.link,
-                            LastUpdate: new Date(item.pubDate),
-                            TargetSite: "ck101",
-                        },
-                        isSuccess: true
-                    };
-                }
-            } catch (err) {
-                return {
-                    result: {
-                        Title: item.title,
-                        Link: item.link,
-                        LastUpdate: new Date(item.pubDate),
-                        TargetSite: "ck101",
-                        ThreadId: /http:\/\/ck101\.com\/thread-(\d+)/gm.exec(item.link)[1],
-                        OriginalTitle: item.title
-                    },
-                    isSuccess: false
-                };
+    for (var i = 0; i < allPatterns.length && result === null; i += 1){
+        const regex = allPatterns[i]
+        const bookInfo = regex.exec(titleText)
+        if (bookInfo && bookInfo.length > 2 && bookInfo[1].trim() !== "" && bookInfo[2].trim() !== "") {
+            result = {
+                name: cleanUpBookTitle(bookInfo[1].trim()),
+                author: cleanUpAuthor(bookInfo[2].trim())
             }
         }
-
     }
+
+    return result
+}
+
+function parseAsCk101(item) {
+    var result;
+    const bookInfo = regexTitleParsing(item.title)
+    if (bookInfo) {
+        result = {
+            result: {
+                BookName: bookInfo.name,
+                Author: bookInfo.author,
+                Link: item.link,
+                LastUpdate: new Date(item.pubDate),
+                TargetSite: "ck101",
+            },
+            isSuccess: true
+        }
+    } else {
+        result = {
+            result: {
+                Link: item.link,
+                LastUpdate: new Date(item.pubDate),
+                TargetSite: "ck101",
+                ThreadId: /http:\/\/ck101\.com\/thread-(\d+)/gm.exec(item.link)[1],
+                OriginalTitle: item.title
+            },
+            isSuccess: false
+        }
+    }
+    return result;
 }

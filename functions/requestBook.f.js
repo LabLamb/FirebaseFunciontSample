@@ -4,7 +4,7 @@ const db = require("./dbInit");
 
 module.exports = functions.https.onRequest((req, res) => {
     return db.collection("BookIndex")
-        .where("BookName", "==", `${req.query.bookName}`)
+        .where("BookName", "==", `${req.query.BookName}`)
         .limit(1)
         .get()
         .then((snapshot) => {
@@ -12,7 +12,7 @@ module.exports = functions.https.onRequest((req, res) => {
             if (!snapshot.empty) {
                 snapshot.forEach(doc => {
                     var resultDoc = doc.data()
-                    resultDoc.LastUpdated = doc.data().LastUpdated.toDate()
+                    resultDoc.LastUpdate = doc.data().LastUpdate.toDate()
                     result = resultDoc;
                 })
                 return result;
@@ -20,12 +20,15 @@ module.exports = functions.https.onRequest((req, res) => {
                 return null;
             }
         })
+        .catch(err => {
+            console.log(err)
+        })
         .then(result => {
             if (result) {
                 return res.status(200).send(result);
             } else {
                 throw new Error("No such book.");
-            }
+            } 
         })
         .catch(err => {
             res.status(500).send(err)
