@@ -4,7 +4,7 @@ const db = require("./dbInit");
 
 module.exports = functions.https.onRequest((req, res) => {
     return db.collection("BookIndex")
-        .orderBy("LastUpdated", "desc")
+        .orderBy("LastUpdate", "desc")
         .limit(20)
         .get()
         .then((snapshot) => {
